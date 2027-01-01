@@ -1,22 +1,54 @@
-MINIWON BROWSER  |  Windows x64
-Fork independen Madify 1.3.1
+MINIWON BROWSER   /   Windows 11 x64
 
-Ekstrak ZIP ke folder baru di PC milikmu. Buka Miniwon.exe tanpa hak
-administrator. Gunakan Windows 11 x64 dan WebView2 Evergreen yang mutakhir.
-File ini belum memiliki tanda tangan digital Windows. Periksa SHA-256 di
-halaman Actions milik repo, jangan matikan antivirus atau SmartScreen.
+Paket sumber
+Ekstrak seluruh ZIP. Klik MULAI.cmd untuk menguji dan membangun browser.
+Jalankan dist\Miniwon.exe setelah build berhasil. Jika sudah mengunduh
+artefak Windows dari GitHub Actions, buka Miniwon.exe di hasil ekstraksi.
+Gunakan WebView2 Evergreen terkini. Aplikasi belum ditandatangani.
+Jangan matikan SmartScreen atau antivirus. Jangan jalankan sebagai admin.
 
-Data profil tersimpan di %LOCALAPPDATA%\MiniwonBrowser. Menghapus folder
-EXE tidak menghapus riwayat dan cookie. Gunakan Pengaturan untuk menghapus
-data situs. Hindari membagikan folder profil. Tab biasa menyimpan sesi lokal.
+Pindah dari Brave
+1. Gunakan Python 3.11 atau lebih baru dengan Tcl/Tk dan SQLite.
+   https://www.python.org/downloads/windows/
+2. Untuk memindahkan tab, di setiap jendela Brave biasa tekan Ctrl+Shift+D.
+   Simpan semua tab ke folder bernama persis Miniwon Tabs.
+3. Jika perlu kata sandi, ekspor CSV melalui pengelola kata sandi Brave
+   ke folder lokal pribadi di luar folder proyek dan penyimpanan cloud.
+   File CSV terbaca tanpa enkripsi. Jangan unggah atau kirim ke siapa pun.
+4. Keluar dari Brave. Klik MIGRASI-BRAVE.cmd atau buka Miniwon dan pilih
+   Pengaturan > Akun dan data > Pindah dari Brave. Pilih profil dan data.
+   Pilih CSV secara terpisah jika diperlukan. Klik Periksa dan lanjutkan.
+5. Periksa jumlah dan peringatan. Konfirmasi untuk membuat profil baru.
+   Di menu Profil Miniwon pilih nama tujuan. Ulangi untuk setiap profil.
+   Pertahankan Brave sampai hasil diperiksa. Hapus CSV dan salinannya
+   setelah memeriksa brankas, termasuk dari Recycle Bin.
+6. Di Brankas lokal, pilih profil dan jenis data. Klik Buka daftar.
+   Pengisian manual. Periksa domain sebelum mengetik kata sandi.
+   Untuk ekstensi, lihat folder bookmark Ekstensi Brave. Buka tautannya.
+   Jika tersedia, pilih Tinjau di bilah alamat dan baca izin sebelum Pasang.
+   Periksa penerbit. Ekstensi pihak ketiga dapat menimbulkan risiko.
 
-Login akun browser, sinkronisasi Drive, impor sesi/kata sandi, pemasangan
-ekstensi eksternal, dan updater aplikasi dinonaktifkan. Bookmark dapat
-diimpor dari file HTML. Situs tetap dapat menerima data yang kamu kirim.
-DoH Quad9 dipilih untuk profil baru. Jika jaringan memblokirnya, atur ulang
-di Pengaturan > DNS. Fitur terjemahan mengirim teks ke Google saat dipakai.
-Aplikasi ini tidak memberikan anonimitas atau jaminan bebas malware.
+Batas migrasi per profil
+Hingga 50.000 bookmark, 50.000 kunjungan, 2.000 unduhan selesai (daftar,
+tanpa memindahkan berkas), 300 tab dari bookmark, 500 ID ekstensi dan
+10.000 entri CSV. Beberapa alamat situs dan format data dilewati. Hanya
+pengaturan yang cocok dan ekstensi dengan izin terbatas yang didukung.
+Tidak menyalin cookie, token, sesi login, passkey, isi penyimpanan situs
+atau ekstensi, data pembayaran, Brave Sync, Rewards atau Wallet. Masuk
+ulang melalui situs resmi. Tidak ada jaminan akun selalu tetap masuk.
 
-Pembaruan aplikasi manual. Unduh build baru hanya dari repo milikmu dan
-cocokkan hash EXE dengan ringkasan build. WebView2 dikelola Microsoft.
+Privasi
+Data di %LOCALAPPDATA%\MiniwonBrowser\profiles\<nama profil>.
+Hanya brankas kontak dan kata sandi yang menggunakan Windows DPAPI di
+alat impor. Program lain yang berjalan di akun Windows yang sama mungkin
+dapat membuka isinya. Kontak yang disalin bisa masuk riwayat clipboard.
+Riwayat, URL, tab, bookmark, daftar unduhan dan pengaturan berupa JSON
+yang bisa dibaca. Jangan bagikan folder profil atau tambahkan ke Git.
+Menghapus EXE atau membersihkan data situs tidak menghapus brankas.
+Untuk menghapus brankas, tutup Miniwon dan alat migrasi, lalu hapus
+brave-passwords.json atau brave-contacts.json di profil yang sesuai.
+
+Pembaruan aplikasi dan ekstensi manual. Sinkronisasi cloud Miniwon mati.
+Profil baru memakai Quad9 DoH. Terjemahan opsional menggunakan Google.
+Kode sumber dan status build tersedia di
 https://github.com/ME1SEGAWON/miniwon-webbrowser/actions

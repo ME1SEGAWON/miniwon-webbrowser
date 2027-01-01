@@ -222,7 +222,7 @@ impl App {
     fn save_dls(&mut self) {
         let v: Vec<Saved> = self.dls.iter().filter(|d| d.keep && d.state == State::Done)
             .map(|d| Saved { path: d.path.clone(), host: d.host.clone(), size: d.got }).collect();
-        let v = &v[v.len().saturating_sub(100)..];
+        let v = &v[v.len().saturating_sub(2_000)..];
         if !self.private {
             Self::store(&self.dir, &mut self.save_warned, &mut self.modals, "unduhan.json", v);
         }

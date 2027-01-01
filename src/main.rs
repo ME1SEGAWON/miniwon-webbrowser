@@ -12,6 +12,7 @@ mod inspeksi;
 mod keys;
 mod lang;
 mod media;
+mod migration;
 mod note;
 mod pip;
 mod scene;

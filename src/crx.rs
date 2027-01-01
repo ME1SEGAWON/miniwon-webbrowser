@@ -50,7 +50,7 @@ pub enum Msg {
     Failed(String),
 }
 
-fn valid(id: &str) -> bool {
+pub(super) fn valid(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b))
 }
 
@@ -241,6 +241,42 @@ fn access(wants: &[String]) -> Vec<String> {
         }
     }
     out
+}
+
+/// A narrowly scoped migration policy. Never expand activeTab or optional permissions.
+fn limited(m: &Value) -> bool {
+    if m["manifest_version"].as_u64() != Some(3) { return false; }
+    for key in ["host_permissions", "content_scripts", "optional_host_permissions", "optional_permissions"] {
+        if m.get(key).is_some_and(|v| !v.as_array().is_some_and(Vec::is_empty)) { return false; }
+    }
+    if ["chrome_settings_overrides", "chrome_url_overrides", "externally_connectable", "oauth2", "devtools_page"]
+        .iter().any(|k| m.get(*k).is_some()) { return false; }
+    m.get("permissions").is_none_or(|v| v.as_array().is_some_and(|list| list.iter()
+        .all(|w| matches!(w.as_str(), Some("storage" | "alarms" | "idle" | "notifications" | "unlimitedStorage")))))
+}
+
+pub fn reviewed(dir: &Path) -> Result<Info, String> {
+    let m = json(&dir.join("manifest.json")).ok_or_else(|| "Manifest tidak terbaca".to_string())?;
+    if !limited(&m) {
+        return Err("Ekstensi memerlukan izin atau format yang tidak didukung mode migrasi terbatas.".into());
+    }
+    let mut info = read(dir)?;
+    if info.click {
+        return Err("Ekstensi ini memerlukan adaptor klik yang tidak diaktifkan.".into());
+    }
+    info.access = info.wants.clone();
+    Ok(info)
+}
+
+#[test]
+fn restricted_import_permissions() {
+    let basic = serde_json::json!({"manifest_version":3,"permissions":["storage","alarms"]});
+    assert!(limited(&basic));
+    for key in ["permissions", "content_scripts", "host_permissions", "optional_host_permissions", "optional_permissions"] {
+        let mut malicious = basic.clone();
+        malicious[key] = serde_json::json!(["<all_urls>"]);
+        assert!(!limited(&malicious));
+    }
 }
 
 /// Read the manifest of an unpacked extension.
@@ -570,7 +606,7 @@ fn fresh(dir: &Path, id: &str) -> Result<PathBuf, String> {
 /// Adapt the content of a freshly written folder, then read its manifest.
 fn settle(new: &Path, key: &[u8], wide: bool) -> Result<Info, String> {
     let e = |e: std::io::Error| e.to_string();
-    read(new)?;
+    if !wide { reviewed(new)?; } else { read(new)?; }
     // With its original key, the extension id is the same as in Chrome.
     let file = new.join("manifest.json");
     let mut m = json(&file).unwrap_or_default();
@@ -582,8 +618,13 @@ fn settle(new: &Path, key: &[u8], wide: bool) -> Result<Info, String> {
         widen(&mut m);
     }
     std::fs::write(&file, m.to_string()).map_err(e)?;
-    adapt(new, false).map_err(e)?;
-    read(new)
+    if wide {
+        adapt(new, false).map_err(e)?;
+        read(new)
+    } else {
+        // Keep restricted packages free of the browser's compatibility scripts.
+        reviewed(new)
+    }
 }
 
 fn unpack(dir: &Path, id: &str, key: &[u8], zip: &[u8], wide: bool) -> Result<Info, String> {

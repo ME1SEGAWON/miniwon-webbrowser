@@ -5,3 +5,15 @@
 /*.log
 /google.json
 /.env
+
+__pycache__/
+*.pyc
+*.csv
+*.sqlite*
+/profiles/
+*.json.rusak
+/brave-*.json
+/History
+/Bookmarks
+/Web Data
+/Preferences

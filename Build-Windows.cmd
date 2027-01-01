@@ -4,11 +4,14 @@ cd /d "%~dp0"
 set "CARGO_TARGET_DIR=%CD%\target"
 set "RUSTFLAGS=-C target-feature=+crt-static -C link-arg=/NODEFAULTLIB:libucrt.lib -C link-arg=/DEFAULTLIB:ucrt.lib"
 where cargo.exe >nul 2>&1 || goto tools
+if /i "%GITHUB_ACTIONS%"=="true" (
+  python -B -m unittest -v test_migrasi || goto fail
+)
 cargo test --locked -p madify || goto fail
 cargo build --release --locked -p madify || goto fail
 if not exist dist mkdir dist
 copy /Y "target\release\madify.exe" "dist\Miniwon.exe" >nul || goto fail
-for %%F in (LICENSE THIRD-PARTY.md BACA-DULU.txt) do (
+for %%F in (LICENSE THIRD-PARTY.md BACA-DULU.txt MIGRASI-BRAVE.cmd migrasi.py) do (
   copy /Y "%%F" "dist\%%F" >nul || goto fail
 )
 powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $hash=(Get-FileHash -LiteralPath 'dist\Miniwon.exe' -Algorithm SHA256).Hash; Set-Content -Path 'dist\SHA256.txt' -Value ($hash + '  Miniwon.exe') -Encoding ASCII" || goto fail

@@ -3,7 +3,7 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const HISTORY_MAX: usize = 5000;
+pub const HISTORY_MAX: usize = 50_000;
 
 pub const ENGINES: [(&str, &str); 5] = [
     ("Google", "https://www.google.com/search?q="),

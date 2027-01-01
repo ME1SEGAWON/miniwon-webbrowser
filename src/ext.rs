@@ -88,23 +88,22 @@ impl App {
         wait
     }
 
-    pub(super) fn load_exts(&mut self) {
-        if self.private {
-            return;
-        }
+    // This list is produced from extension folder names only. Never run code from Brave.
+    fn listed_for_review(&self, id: &str) -> bool {
+        !self.private && crx::valid(id) && load::<Vec<String>>(&self.dir, "brave-ext.json")
+            .is_some_and(|ids| ids.iter().any(|s| s == id))
+    }
+
+    pub(super) fn load_reviewed_extensions(&mut self) {
+        if self.private { return; }
         let list: Vec<Saved> = load(&self.dir, "ekstensi.json").unwrap_or_default();
         for s in list {
-            // Downloaded updates are installed here, while the web engine is not running yet.
-            if !s.gone {
-                let _ = crx::swap(&self.dir, &s.id);
-                let _ = crx::adapt(&crx::folder(&self.dir, &s.id), true);
-            }
-            let info = crx::read(&crx::folder(&self.dir, &s.id));
+            if !self.listed_for_review(&s.id) { continue; }
+            // Only an explicit Install action may promote a staged package.
+            crx::discard(&self.dir, &s.id);
+            let info = crx::reviewed(&crx::folder(&self.dir, &s.id));
             let gone = s.gone || info.is_err();
-            self.push_ext(s.id, s.on, gone, s.pin, info.unwrap_or_default());
-            if let Some(e) = self.exts.last_mut() {
-                e.stale = s.stale;
-            }
+            self.push_ext(s.id, s.on && !gone, gone, s.pin, info.unwrap_or_default());
         }
     }
 
@@ -223,12 +222,13 @@ impl App {
     pub(super) fn ext_event(&mut self, ev: ExtEv) {
         match ev {
             ExtEv::Install(id) => {
+                if !self.listed_for_review(&id) { return; }
                 let (dir, key) = (self.dir.clone(), id.clone());
                 if let Err(e) = crx::swap(&dir, &key) {
                     self.modals.push(Modal::Msg(format!("{}\n\n{e}", tr("Ekstensi tidak bisa dipasang."))));
                     return;
                 }
-                match crx::read(&crx::folder(&dir, &key)) {
+                match crx::reviewed(&crx::folder(&dir, &key)) {
                     Ok(info) => self.push_ext(id, true, false, true, info),
                     Err(e) => return self.modals.push(Modal::Msg(e)),
                 }
@@ -308,7 +308,7 @@ impl App {
             }
             SHOP => self.open_new(crx::STORE),
             PUZZLE => self.modals.push(Modal::ExtMenu),
-            LOAD if !self.private => self.modals.push(Modal::LoadMenu),
+
             LOAD => {}
             OPEN => {
                 if let Some(id) = self.exts.get(i).filter(|e| !e.gone).map(|e| e.id.clone()) {
@@ -324,7 +324,7 @@ impl App {
                         e.pin = !e.pin;
                         self.save_exts();
                     }
-                    RELOAD => self.reload_ext(id),
+                    RELOAD => {}
                     REMOVE => self.modals.push(Modal::AskExtGone(id)),
                     OPTIONS => {
                         let u = format!("chrome-extension://{id}/{}", e.info.options);
@@ -336,10 +336,9 @@ impl App {
         }
     }
 
-    /// Download and prepare an extension internally (not as a file download). Used by the "Install in Madify"
-    /// button and when a `.crx` package is caught among the downloads.
+    /// Prepare a listed extension only after a click in the address bar.
     pub(super) fn fetch_ext(&mut self, id: String) {
-        if self.private || self.live_exts().any(|(_, e)| e.id == id) {
+        if !self.listed_for_review(&id) || self.live_exts().any(|(_, e)| e.id == id) {
             return self.open_page(Page::Extensions);
         }
         if self.ext_busy.is_some() {
@@ -348,7 +347,7 @@ impl App {
         self.ext_busy = Some(id.clone());
         let dir = self.dir.clone();
         self.ext_job(move || {
-            Some(match crx::fetch(&dir, &id, true) {
+            Some(match crx::fetch(&dir, &id, false) {
                 Ok(i) => crx::Msg::Ready(id, i),
                 Err(e) => crx::Msg::Failed(e),
             })
@@ -662,7 +661,13 @@ impl App {
         self.exts.get(i).filter(|e| !e.gone).map(|e| (e.id.clone(), e.info.name.clone(), e.on, e.pin))
     }
 
-    pub(super) fn ext_offer(&self) -> Option<&'static str> { None }
+    pub(super) fn ext_offer(&self) -> Option<&'static str> {
+        if self.private || self.tabs[self.active].page != Page::Web { return None; }
+        let id = crx::store_id(&self.tabs[self.active].url)?;
+        if !self.listed_for_review(id) { return None; }
+        Some(if self.live_exts().any(|(_, e)| e.id == id) { "Terpasang" }
+             else if self.ext_busy.is_some() { "Mengunduh…" } else { "Tinjau" })
+    }
 
     pub(super) fn ext_items(&self) -> Vec<(String, String, bool)> {
         self.live_exts().map(|(_, e)| (e.id.clone(), e.info.name.clone(), e.on)).collect()
@@ -685,7 +690,7 @@ impl App {
         self.hero(&c, hero, tr("Ekstensi"), "Miniwon", 0);
         let y1 = y0 + s(100);
         if list.is_empty() {
-            let m = "Ekstensi eksternal dinonaktifkan di Miniwon.";
+            let m = "Buka bookmark Ekstensi Brave untuk meninjau pemasangan satu per satu.";
             self.empty(&c, rect(x, y1, w, s(160)), "\u{EA86}", tr(m));
         }
         for (at, i) in list.into_iter().enumerate() {

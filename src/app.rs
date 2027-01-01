@@ -5,7 +5,6 @@
 //! twice.
 use crate::engine::{self, Env, View};
 use crate::gfx::*;
-use crate::icon;
 use crate::keys;
 use crate::lang::{self, tr, trf};
 use crate::scene;
@@ -869,6 +868,7 @@ impl App {
         keys::set(&app.set.keys);
         engine::set_translate_cfg(&app.set.tr_lang, app.set.tr_quick);
         app.load_dls();
+        app.load_reviewed_extensions();
         app.load_icons();
         app.mem = engine::memory_report(None);
         app.rescale();
@@ -1612,37 +1612,9 @@ impl App {
         }
     }
 
-    /// Fetch missing or outdated bookmark logos from their sites.
+    /// Imported links must not contact their sites until the user visits them.
     pub(super) fn load_icons(&mut self) {
-        if self.private {
-            return;
-        }
-        self.icons.get_mut().retain(|_, v| v.is_some()); // the saved files may have changed
-        let mut want: Vec<String> = Vec::new();
-        for b in self.marks.iter().filter(|b| b.url.starts_with("http")) {
-            let host = logo_key(&b.url);
-            if !self.icons_asked.contains(host) {
-                self.icons_asked.insert(host.to_string());
-                want.push(b.url.clone());
-            }
-        }
-        if want.is_empty() {
-            return;
-        }
-        let (dir, tx, hwnd) = (self.dir.clone(), self.ext_tx.clone(), self.hwnd.0 as isize);
-        let next = std::sync::Arc::new((want, std::sync::atomic::AtomicUsize::new(0)));
-        for _ in 0..next.0.len().min(3) {
-            let (dir, tx, next) = (dir.clone(), tx.clone(), next.clone());
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_secs(1)); // the first page goes first
-                while let Some(url) = next.0.get(next.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-                    // Thousands of bookmarks are thousands of files, so their age is not checked on the window's thread.
-                    if icon::stale(&dir, logo_key(url)) && icon::fetch(&dir, url) && tx.send(crate::crx::Msg::Icon(logo_key(url).to_string())).is_ok() {
-                        let _ = unsafe { PostMessageW(Some(HWND(hwnd as _)), WM_EXT, WPARAM(0), LPARAM(0)) };
-                    }
-                }
-            });
-        }
+        self.icons.get_mut().retain(|_, v| v.is_some());
     }
 
     /// The saved logo of a site. Only the ones on screen are read, so thousands of bookmarks cost nothing.
@@ -2259,7 +2231,7 @@ impl App {
             Ev::Ext(e) => self.ext_event(e),
             Ev::ExtMsg => self.ext_msg(),
             Ev::InstallCrx(_) | Ev::LoadCrx | Ev::LoadFolder | Ev::CrxPicked(_) | Ev::FolderPicked(_) => {
-                self.modals.push(Modal::Msg("Miniwon: pemasangan ekstensi eksternal dinonaktifkan.".into()));
+                self.modals.push(Modal::Msg("Gunakan tombol Tinjau di bilah alamat untuk ekstensi dari daftar migrasi Brave.".into()));
             }
             Ev::TrReq(id, raw) => {
                 let v = serde_json::from_str::<serde_json::Value>(&raw).unwrap_or_default();
@@ -3618,7 +3590,7 @@ impl App {
             Hit::Downloads => self.toggle_page(Page::Downloads),
             Hit::PickDns => self.handle(Ev::Section(ui::DNS_SEC)),
             Hit::Dl(i, what) => self.dl_act(i, what),
-            Hit::Ext(_, _) => self.open_page(Page::Extensions),
+            Hit::Ext(i, what) => self.ext_act(i, what),
             Hit::Intro(how) => self.intro_go(how),
             Hit::Mark(i) => {
                 if let Some(b) = self.marks.get(i) {

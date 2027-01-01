@@ -18,13 +18,35 @@ Get-FileHash .\Miniwon.exe -Algorithm SHA256
 
 Tidak perlu instalasi atau hak administrator. Profil di luar folder EXE, di `%LOCALAPPDATA%\MiniwonBrowser`. Sesi normal tetap disimpan di PC. WebView2 Evergreen diperlukan.
 
-## Perubahan pada versi ini
+## Migrasi lokal dari Brave
 
-- Menghapus login aplikasi melalui Google, server perantara OAuth, dan sinkronisasi Drive. Login di situs tetap mengikuti kebijakan masing-masing situs.
-- Menghapus pencarian profil browser lain serta impor cookie, riwayat, dan password. Impor bookmark melalui pilihan file pengguna tetap tersedia.
-- Mematikan penyimpanan otomatis password dan pengisian formulir umum. Menolak sertifikat server bermasalah tanpa tombol pengecualian.
-- Menonaktifkan pemasangan ekstensi eksternal melalui UI serta pemuatan daftar ekstensi pengguna. Pemblokir bawaan tetap tersedia. Pembaruan aplikasi manual, tanpa pemasang Madify.
-- Profil baru menggunakan Quad9 DoH, pemblokir iklan, dan dialog simpan unduhan. Penyedia DNS dapat diubah. Terjemahan opsional memproses teks melalui Google. Profil lokal tidak berarti seluruh aktivitas offline.
+Gunakan Python 3.11+ dengan Tk dan SQLite. Tidak ada paket pip tambahan. Lihat [langkah lengkap dan batas impor](BACA-DULU.txt). Coba profil uji lebih dulu.
+
+1. Untuk menyimpan tab, tekan **Ctrl+Shift+D** pada setiap jendela Brave dan beri nama folder **Miniwon Tabs**. Jika perlu, ekspor kata sandi sendiri melalui pengelola kata sandi Brave. Simpan CSV secara lokal di luar proyek. Isinya terbaca tanpa enkripsi.
+2. Tutup Brave. Klik **MIGRASI-BRAVE.cmd** atau gunakan **Pengaturan → Akun dan data → Pindah dari Brave** di jendela biasa. Pilih profil, kategori dan, jika diperlukan, file CSV yang sesuai.
+3. Tekan **Periksa dan lanjutkan**, baca ringkasan dan konfirmasi. Pilih hasilnya melalui menu **Profil** di Miniwon. Ulangi untuk profil lain. Impor selalu membuat profil baru.
+4. Untuk memeriksa kontak dan kata sandi, buka **Brankas lokal**, pilih profil serta jenis data, lalu **Buka daftar**. Hapus CSV dan salinan setelah verifikasi. Jangan bagikan folder profil atau CSV.
+
+| Kategori | Hasil impor |
+| --- | --- |
+| Bookmark | Sampai 50.000 bookmark HTTP(S) beserta jalur folder yang berisi tautan. Duplikat URL dalam folder yang sama digabung. |
+| Riwayat | Sampai 50.000 kunjungan. Jika tabel kunjungan tidak tersedia, impor waktu kunjungan terakhir per URL. |
+| Unduhan | Sampai 2.000 catatan unduhan selesai. File tetap di lokasi asal. |
+| Tab | Sampai 300 URL dari folder Miniwon Tabs. Tab beranda aktif saat profil pertama dibuka. Status formulir, grup, pin dan posisi gulir tidak ikut. |
+| Pengaturan | Bahasa dan mesin pencari yang dikenali, bilah bookmark, pemulihan tab dan beberapa preferensi. Pilihan keamanan Miniwon tetap berlaku. |
+| Ekstensi | Sampai 500 ID sebagai tautan di folder bookmark Ekstensi Brave. Buka satu tautan, pilih **Tinjau** pada bilah alamat lalu **Pasang** jika penerbit dan izin sesuai. Hanya sebagian ekstensi Manifest V3 tanpa akses situs yang didukung. Tanpa salinan kode atau konfigurasi dari Brave. |
+| Kontak | Nama, alamat, email dan nomor telepon dari tabel alamat yang dikenali. Salin satu kolom secara manual. |
+| Kata sandi | Sampai 10.000 entri dari CSV pilihan pengguna. Brankas lokal dengan tampilan sementara, tanpa pengisian otomatis. |
+
+Alat impor membaca file lokal yang dipilih tanpa koneksi jaringan. Jika database masih aktif, kategori terkait bisa dilewati. Beberapa URL, termasuk yang memuat parameter autentikasi umum, disaring. URL lain masih bisa memuat informasi pribadi. Laporan jumlah dan peringatan disimpan di migrasi.json di profil tujuan.
+
+Kata sandi dan kontak disimpan menggunakan Windows DPAPI. Proses lain dengan akses ke akun Windows yang sama bisa memiliki akses. Bookmark, riwayat, tab, pengaturan, nama berkas dan daftar ekstensi disimpan sebagai JSON biasa. Untuk menghapus brankas, baca BACA-DULU.txt.
+
+Cookie, token, sesi login, passkey, kartu pembayaran, penyimpanan situs, data internal ekstensi, Wallet, Rewards dan Brave Sync tidak disalin. Masuk lagi lewat situs resmi. Pertahankan Brave sampai hasil diverifikasi.
+
+## Keamanan dan pembaruan
+
+Akun aplikasi, sinkronisasi Drive, updater, pengisian otomatis serta penyimpanan kata sandi otomatis WebView2 dinonaktifkan. Sertifikat server yang bermasalah ditolak. Profil baru memakai Quad9 DoH, pemblokir iklan dan dialog simpan unduhan. Terjemahan opsional memproses teks melalui Google. Meninjau ekstensi menghubungi Google. Pemasangan memerlukan tindakan pengguna dan pembaruan ekstensi dilakukan manual.
 
 Aplikasi belum ditandatangani. Jangan menonaktifkan proteksi Windows. Build sukses tidak menjamin keamanan aplikasi. Tetap perbarui WebView2 dan tinjau patch upstream secara berkala.
 
@@ -35,3 +57,8 @@ Gunakan Windows x64 dengan Rust stable MSVC, Visual Studio Build Tools untuk C++
 ## Pemeriksaan manual setelah build
 
 Gunakan profil uji tanpa akun penting. Periksa tampilan awal, pemuatan situs HTTPS, penolakan sertifikat tidak sah, dialog unduhan, impor bookmark HTML dan penghapusan data situs. Tutup dan buka lagi untuk memeriksa persistensi profil. Konfirmasi tidak ada permintaan OAuth, sinkronisasi atau updater Madify saat idle. Jangan memakai data pengguna sungguhan untuk pengujian.
+
+
+## Tes migrasi
+
+Jalankan `python -B -m unittest -v test_migrasi` dari folder proyek. Pengujian menggunakan data sintetis di folder sementara. Dua pengujian khusus Windows memeriksa DPAPI dan pembuatan jendela Tk. GitHub Actions juga menjalankan pengujian Rust sebelum kompilasi rilis.

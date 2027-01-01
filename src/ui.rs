@@ -1735,6 +1735,9 @@ impl App {
             ACCOUNT => {
                 self.set_note(c, f, "Miniwon", "Profil lokal tanpa akun browser atau sinkronisasi cloud");
                 self.group(f, "Data");
+                if !self.private {
+                    self.set_button(c, f, "Pindah dari Brave", "Buat profil baru atau lihat brankas lokal. Perlu Python 3.", "Buka", 22, false);
+                }
                 self.set_button(c, f, "Impor bookmark", "Pilih berkas HTML. Batas 16 MB.", "Impor", 9, false);
                 self.set_button(c, f, "Ekspor bookmark", "Berkas HTML yang bisa dibuka browser lain", "Ekspor", 10, false);
                 let dir = self.dir.display().to_string();
@@ -2248,6 +2251,11 @@ impl App {
                 }
                 4 => self.command(Cmd::Burn),
                 21 => {}
+                22 => {
+                    if !self.private && crate::migration::open(&self.current_profile()).is_err() {
+                        self.modals.push(Modal::Msg("Pasang Python 3.11+ dengan Tk, atau jalankan MIGRASI-BRAVE.cmd dari paket Miniwon.".into()));
+                    }
+                }
                 6 => self.intro_start(),
                 7 => self.restart_engine(),
                 8 => {
@@ -2726,8 +2734,6 @@ impl App {
                 Modal::ExtMenu => {
                     let mut v: Vec<Item> = self.ext_items().into_iter().map(|(id, name, on)| Item { look: Look::Row, glyph: "\u{EA86}", text: name, key: if on { "" } else { tr("Nonaktif") }.into(), on: false, ev: Some(Ev::Ext(ExtEv::Open(id))) }).collect();
                     v.push(sep());
-                    v.push(item("\u{E8E5}", "Muat dari berkas .crx", "", Some(Ev::LoadCrx)));
-                    v.push(item("\u{E8B7}", "Muat dari folder", "", Some(Ev::LoadFolder)));
                     v.push(cmd("\u{E713}", "Kelola ekstensi", "", Cmd::Extensions));
                     self.open_menu(v, 280, 7, Some(Hit::Ext(0, super::ext::PUZZLE)));
                 }
@@ -2821,6 +2827,7 @@ impl App {
                         t.push_str(tr("Ekstensi ini bisa:"));
                         i.access.iter().for_each(|a| t.push_str(&format!("\n·  {a}")));
                     }
+                    t.push_str(&format!("\n\nID: {id}\nHanya pasang jika kamu percaya penerbitnya. Tidak ada pembaruan otomatis."));
                     self.open_ask(t, "Pasang", Some(Ev::Ext(ExtEv::Install(id))), true)
                 }
                 Modal::AskEngineRestart => self.open_ask(
