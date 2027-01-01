@@ -1,0 +1,22 @@
+MINIWON BROWSER  |  Windows x64
+Fork independen Madify 1.3.1
+
+Ekstrak ZIP ke folder baru di PC milikmu. Buka Miniwon.exe tanpa hak
+administrator. Gunakan Windows 11 x64 dan WebView2 Evergreen yang mutakhir.
+File ini belum memiliki tanda tangan digital Windows. Periksa SHA-256 di
+halaman Actions milik repo, jangan matikan antivirus atau SmartScreen.
+
+Data profil tersimpan di %LOCALAPPDATA%\MiniwonBrowser. Menghapus folder
+EXE tidak menghapus riwayat dan cookie. Gunakan Pengaturan untuk menghapus
+data situs. Hindari membagikan folder profil. Tab biasa menyimpan sesi lokal.
+
+Login akun browser, sinkronisasi Drive, impor sesi/kata sandi, pemasangan
+ekstensi eksternal, dan updater aplikasi dinonaktifkan. Bookmark dapat
+diimpor dari file HTML. Situs tetap dapat menerima data yang kamu kirim.
+DoH Quad9 dipilih untuk profil baru. Jika jaringan memblokirnya, atur ulang
+di Pengaturan > DNS. Fitur terjemahan mengirim teks ke Google saat dipakai.
+Aplikasi ini tidak memberikan anonimitas atau jaminan bebas malware.
+
+Pembaruan aplikasi manual. Unduh build baru hanya dari repo milikmu dan
+cocokkan hash EXE dengan ringkasan build. WebView2 dikelola Microsoft.
+https://github.com/ME1SEGAWON/miniwon-webbrowser/actions
