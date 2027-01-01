@@ -2,7 +2,13 @@
 
 Fork Windows x64 dari [Madify 1.3.1](https://github.com/madriztra/Madify-Source/tree/e4d202065916a1b9bc454db65fa1f6861e101509). Ini proyek independen. Kode asli berlisensi MIT. Lihat [LICENSE](LICENSE) dan [THIRD-PARTY.md](THIRD-PARTY.md) untuk atribusi dan lisensi filter.
 
-## Menggunakan aplikasi
+## Build lokal di PC Windows 11 x64
+
+Unduh **Code → Download ZIP**, ekstrak seluruh ZIP ke folder baru, lalu klik dua kali **MULAI.cmd**. Skrip memeriksa komponen yang dibutuhkan dan meminta persetujuan sebelum memasang alat yang belum ada melalui WinGet atau Rustup. Siapkan ruang beberapa GB. Jika Visual Studio sudah ada tanpa komponen C++, buka Visual Studio Installer dan pilih Modify → Desktop development with C++ serta Windows SDK. Jalankan lagi setelah instalasi selesai.
+
+Setelah berhasil, folder `dist` terbuka. Jalankan `Miniwon.exe`. Gunakan aplikasi tanpa hak administrator. Bila gagal, periksa `build.log`. Hash EXE hasil build lokal bisa berbeda dari runner GitHub karena perbedaan lingkungan kompilasi.
+
+## Menggunakan aplikasi dari GitHub Actions bila build tersedia
 
 Buka [Actions](https://github.com/ME1SEGAWON/miniwon-webbrowser/actions/workflows/windows.yml), pilih build sukses yang sesuai dengan commit yang ditinjau, lalu unduh artefak **Miniwon-Windows-x64**. Ekstrak ke folder baru dan baca [BACA-DULU.txt](BACA-DULU.txt). Sebelum membuka aplikasi, cocokkan hasil perintah PowerShell ini dengan SHA-256 pada ringkasan build.
 

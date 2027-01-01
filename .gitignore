@@ -1,9 +1,7 @@
 /target
 /dist
 /data
-/Madify.exe
+/Miniwon.exe
+/*.log
 /google.json
-/Madify-lama.exe
-/server/.wrangler
-/server/.dev.vars
-/server/node_modules
+/.env
